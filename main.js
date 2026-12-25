@@ -15,7 +15,7 @@ renderer.xr.setReferenceSpaceType('local-floor');
 document.body.append(renderer.domElement, VRButton.createButton(renderer));
 
 const scene = new THREE.Scene();
-const sky = new THREE.Color(0x0b1020);
+const sky = new THREE.Color(0x87c5f0);
 scene.background = sky;
 
 const camera = new THREE.PerspectiveCamera(70, 1, 0.05, 500);
@@ -25,14 +25,14 @@ const rig = new THREE.Group(); // the player's feet; the headset moves inside it
 rig.add(camera);
 scene.add(rig);
 
-// 1 m grid, brighter line every 10 m, fading out before the plane's edge.
+// 1 m green checkers, fading into the sky before the plane's edge.
 const floor = new THREE.Mesh(
   new THREE.PlaneGeometry(400, 400).rotateX(-Math.PI / 2),
   new THREE.ShaderMaterial({
     uniforms: {
-      base: { value: sky },
-      minor: { value: new THREE.Color(0x2f6fb5) },
-      major: { value: new THREE.Color(0x6fd3ff) },
+      sky: { value: sky },
+      light: { value: new THREE.Color(0x7cbf5a) },
+      dark: { value: new THREE.Color(0x5a9e41) },
     },
     vertexShader: `
       varying vec3 vWorld;
@@ -42,19 +42,15 @@ const floor = new THREE.Mesh(
         gl_Position = projectionMatrix * viewMatrix * w;
       }`,
     fragmentShader: `
-      uniform vec3 base, minor, major;
+      uniform vec3 sky, light, dark;
       varying vec3 vWorld;
-      float grid(vec2 p, float width) {
-        vec2 fw = max(fwidth(p), 1e-5);
-        vec2 w = max(vec2(width), fw);
-        vec2 d = abs(fract(p - 0.5) - 0.5);
-        vec2 l = (1.0 - smoothstep(w * 0.5, w * 0.5 + fw, d)) * min(width / fw, 1.0);
-        return max(l.x, l.y);
-      }
       void main() {
-        vec3 c = mix(base, minor, grid(vWorld.xz, 0.025));
-        c = mix(c, major, grid(vWorld.xz / 10.0, 0.006));
-        c = mix(c, base, smoothstep(20.0, 150.0, distance(vWorld, cameraPosition)));
+        // Box-filtered checkerboard: blends to an even green far away instead of shimmering.
+        vec2 p = vWorld.xz;
+        vec2 w = max(fwidth(p), 1e-4);
+        vec2 i = 2.0 * (abs(fract((p - 0.5 * w) * 0.5) - 0.5) - abs(fract((p + 0.5 * w) * 0.5) - 0.5)) / w;
+        vec3 c = mix(dark, light, 0.5 - 0.5 * i.x * i.y);
+        c = mix(c, sky, smoothstep(40.0, 190.0, distance(vWorld, cameraPosition)));
         gl_FragColor = vec4(c, 1.0);
         #include <colorspace_fragment>
       }`,
@@ -155,7 +151,7 @@ function update(dt) {
   velocityY -= GRAVITY * dt;
   if (rig.position.y <= 0) { rig.position.y = 0; velocityY = 0; }
 
-  // The plane follows the player; its lines are fixed in the world, so it is endless.
+  // The plane follows the player; its checkers are fixed in the world, so it is endless.
   floor.position.set(rig.position.x, 0, rig.position.z);
 }
 
