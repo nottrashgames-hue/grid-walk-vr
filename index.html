@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Grid Walk VR</title>
+<link rel="icon" href="data:,">
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #0b1020; }
+  canvas { display: block; touch-action: none; }
+  #help { position: fixed; top: 16px; left: 16px; color: #cfe3ff; font: 15px/1.6 system-ui, sans-serif; pointer-events: none; }
+</style>
+<script type="importmap">{ "imports": { "three": "./lib/three.module.js" } }</script>
+</head>
+<body>
+<div id="help">
+  <b>VR:</b> left stick walk · right stick turn · A or X jump<br>
+  <b>Desktop:</b> WASD walk · drag to look · Space jump
+</div>
+<script type="module" src="./main.js"></script>
+</body>
+</html>
